@@ -5,3 +5,4 @@
 .eggs/
 build/
 dist/
+data/hdf5/untracked

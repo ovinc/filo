@@ -18,10 +18,32 @@ from .resample import create_bins_centered_on, resample_dataframe
 from .parameters import ParameterBase, TransformParameterBase, CorrectionParameterBase
 
 from .analysis import AnalysisBase, FormattedAnalysisBase
-from .results import ResultsBase
+from .results import ResultsBase, SingleFileResultsBase, HDF5Results
 from .formatters import FormatterBase, PandasFormatterBase
 
 # from importlib.metadata import version  # only for python 3.8+
 from importlib_metadata import version
 
 __version__ = version('filo')
+
+__all__ = [
+    # misc helpers
+    "list_files", "list_all", "move_files", "move_all",
+    "batch_file_rename", "make_iterable",
+    # fileio
+    "load_json", "to_json", "load_csv", "data_to_line", "line_to_data",
+    # file / data series
+    "File", "FileSeries", "DataSeries",
+    # viewers / readers / resample
+    "KeyPressSlider", "DataViewerBase", "AnalysisViewerBase",
+    "FormattedAnalysisViewerBase", "DataSeriesReaderBase",
+    "create_bins_centered_on", "resample_dataframe",
+    # parameters
+    "ParameterBase", "TransformParameterBase", "CorrectionParameterBase",
+    # analysis
+    "AnalysisBase", "FormattedAnalysisBase",
+    # results (incl. single-file HDF5 backend)
+    "ResultsBase", "SingleFileResultsBase", "HDF5Results",
+    # formatters
+    "FormatterBase", "PandasFormatterBase",
+]

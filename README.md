@@ -12,6 +12,7 @@ Install
 
 ```bash
 pip install filo
+pip install filo[hdf5]  # in case HDF5Results is used
 ```
 
 Contents
@@ -87,16 +88,64 @@ series.load_time('Other_File_Info.txt')   # update time information but keep oth
 series.save_info('FileFileSeries_Info_New.txt')  # save updated info into new txt file
 ```
 
-`ResultsBase` class
-===================
+Results classes
+===============
 
-This is a base class to store analysis results and associated metadata (e.g. from file series such as images or spectra) and save them to files, or load the data/metadata from these files.
+`ResultsBase`
+-------------
 
-The class needs to be subclassed by redefining the following methods:
-- `_load_data(self, filepath)`
-- `_save_data(self, data, filepath)`
-- `_load_metadata(self, filepath)`
-- `_save_metadata(self, metadata, filepath)`
+`ResultsBase` is a base class for objects that **store analysis results** (the `data` attribute, any Python object) **together with metadata** (the `metadata` attribute, a dict) and know how to **save/load them to/from files**.
+
+The file handling is generic and driven by class attributes:
+- `extensions` and `filename_adds`: for each *kind* (`'data'`, `'metadata'`), which file extension(s) and filename additions to use — this allows e.g. one `.tsv` + one `.json` file (the defaults), or a single shared file (see `SingleFileResultsBase` below);
+- `load_methods` / `save_methods`: which methods to call for each kind.
+
+To make a results class file-compatible, subclass it and redefine the four hooks (the `filepath` is computed for you from the attributes above):
+
+- `_save_data(self, data, filepath)`: write `self.data`-shaped object to file
+- `_load_data(self, filepath)`: read it back
+- `_save_metadata(self, metadata, filepath)`: write metadata dict to file
+- `_load_metadata(self, filepath)`: read it back
+
+Minimal example (data as `.npy`, metadata as `.json`):
+
+```python
+import json
+import numpy as np
+from filo import ResultsBase
+
+class ArrayResults(ResultsBase):
+    default_filename = "results"
+    extensions = {"data": (".npy",), "metadata": (".json",)}
+    filename_adds = {"data": ("_data",), "metadata": ("_meta",)}
+
+    def default_data(self):
+        return {"x": np.array([])}
+
+    def default_metadata(self):
+        return {"comment": ""}
+
+    def _save_data(self, data, filepath):
+        np.save(filepath, data["x"])
+
+    def _load_data(self, filepath):
+        return {"x": np.load(filepath)}
+
+    def _save_metadata(self, metadata, filepath):
+        with open(filepath, "w") as f:
+            json.dump(metadata, f)
+
+    def _load_metadata(self, filepath):
+        with open(filepath) as f:
+            return json.load(f)
+
+res = ArrayResults(savepath=".")
+res.data["x"] = np.linspace(0, 1, 5)
+res.metadata["comment"] = "demo"
+res.save("run")                              # writes run_data.npy + run_meta.json
+res2 = ArrayResults.from_file("run", savepath=".")
+res2.data["x"]                            # array([0. , 0.25, 0.5 , 0.75, 1. ])
+```
 
 Then it provides the following methods and attributes:
 
@@ -104,6 +153,7 @@ Then it provides the following methods and attributes:
 
 - `save()`: save analysis data and metadata
 - `load()`: load analysis data and metadata from files (stores them in the `data` and `metadata` attributes; see below)
+- `from_file()`: classmethod; load a saved results object in one call
 - `load_data()`: load and return data loaded from file
 - `load_metadata()`: load and return dictionary of metadata loaded from file
 - `save_data()`: save only data
@@ -112,6 +162,39 @@ Then it provides the following methods and attributes:
 ### Attributes
 - `data`, analysis data
 - `metadata`, analysis metadata
+- `format_description`, `format_version`: optional class attributes identifying the file format (e.g. written as root attributes of HDF5 files, checked with a warning on load)
+
+
+`HDF5Results` (and `SingleFileResultsBase`)
+-------------------------------------------
+
+`SingleFileResultsBase` is a `ResultsBase` variant that stores all kinds (data, metadata) in one single file instead of one file per kind. It is abstract: subclasses must set the `extension` class attribute (e.g. `'.h5'`, or `'.hdf5'`); `extensions`/`filename_adds` are then derived automatically.
+
+`HDF5Results` (requires `pip install filo[hdf5]`) is a ready-to-use HDF5 backend:
+
+```python
+from filo import HDF5Results
+
+class MyResults(HDF5Results):
+    default_filename = "run"
+    format_description = "my results"
+    format_version = "1.0"
+    # extension = ".hdf5"   # optional, default ".h5"
+
+    def default_data(self):
+        return {"simulation": {"times": []}, "analysis": {}}
+
+    def default_metadata(self):
+        return {"simulation": {}, "analysis": {}}
+
+res = MyResults(savepath=".")
+res.data["simulation"]["times"] = [0.0, 0.5, 1.0]
+res.save("run")                            # writes run.h5 (single file)
+res2 = MyResults.from_file("run", savepath=".")
+```
+
+File layout of the .h5 file: root attributes "format description" / "format version", a data/ group (dict -> group, list of equal-shaped arrays -> one matrix dataset) and a metadata/ group (dict -> group, scalar -> attribute, None stored as ""). Re-saving the same filename overwrites the written entries in place (other entries are kept).
+
 
 
 Data and data analysis
@@ -166,6 +249,9 @@ Requirements
 - pandas (for managing data in `FileSeries` class)
 - matplotlib (for interactive inspection of series data)
 - importlib-metadata
+
+Optional:
+- h5py (for the `HDF5Results` backend; `pip install filo[hdf5]`)
 
 Author
 ======

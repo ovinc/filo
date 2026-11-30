@@ -1,10 +1,20 @@
 """Base class to manage analysis results and save/load data/metadata."""
 
-
+from abc import ABC, abstractmethod
 from pathlib import Path
+import warnings
+
+import numpy as np
+
+try:
+    import h5py
+    _HAS_H5PY = True
+except ImportError:
+    h5py = None
+    _HAS_H5PY = False
 
 
-class ResultsBase:
+class ResultsBase(ABC):
     """Base class for classes that stores results and metadata to files.
 
     Can be used as is (without subclassing) but won't be able to
@@ -18,6 +28,10 @@ class ResultsBase:
     use the custom names instead
     (see below)
     """
+    # Optional but useful to identify format when loading old files
+    format_description = None      # e.g. "Img analysis results"
+    format_version = None          # e.g. "1.0"
+
     # define in subclass (e.g. 'Img_GreyLevel')
     # Note that the program will add extensions depending on context
     # (data or metadata).
@@ -63,6 +77,19 @@ class ResultsBase:
         """
         self.reset()  # creates self.data and self.metadata
         self.savepath = Path(savepath)
+
+    def __repr__(self):
+        return (
+            f"{type(self).__name__}(savepath={str(self.savepath)!r} "
+            f"(format: '{self.format_description}', version '{self.format_version}'"
+        )
+
+    @classmethod
+    def from_file(cls, filename, savepath="."):
+        """Load a results object saved with save(filename)."""
+        res = cls(savepath=savepath)
+        res.load(filename)
+        return res
 
     def _set_filename(self, filename):
         """Return default filename if filename is None, or filename input
@@ -137,6 +164,7 @@ class ResultsBase:
         -------
         None
         """
+        self.savepath.mkdir(parents=True, exist_ok=True)
         self.save_data(data=self.data, filename=filename)
         self.save_metadata(metadata=self.metadata, filename=filename)
 
@@ -173,6 +201,14 @@ class ResultsBase:
         """
         loadmethods = self.load_methods[kind]
         filepaths = self._set_filepaths(filename, kind=kind)
+
+        for filepath in filepaths:
+            if not filepath.exists():
+                raise FileNotFoundError(
+                    f"{type(self).__name__}: no {kind} file at {filepath} "
+                    f"(save first, or check filename/savepath)"
+                )
+
         return [
             getattr(self, loadmethod)(filepath)
             for loadmethod, filepath in zip(loadmethods, filepaths)
@@ -378,3 +414,116 @@ class ResultsBase:
         None
         """
         pass
+
+
+class SingleFileResultsBase(ResultsBase):
+    """Single-file variant of ResultsBase: all kinds (data, metadata, ...)
+    are stored in ONE file instead of one file per kind.
+
+    Abstract: subclasses must set `extension` (e.g. ".h5") as a class
+    attribute.  `filename_adds` and `extensions` are derived automatically in
+    __init_subclass__, so every kind maps to the same path.
+    """
+    @property
+    @abstractmethod
+    def extension(self):
+        """Extension of the single file, e.g. '.h5'.  Set as a class attribute
+        in subclasses."""
+        pass
+
+    def __init_subclass__(cls, **kwargs):
+        super().__init_subclass__(**kwargs)
+        kinds = list(cls.save_methods)
+        cls.filename_adds = {kind: ("",) for kind in kinds}
+        cls.extensions = {kind: (cls.extension,) for kind in kinds}
+
+
+class HDF5Results(SingleFileResultsBase):
+    """SingleFileResults with HDF5 serialization (one file per results object).
+
+    File layout:
+    attrs:      "format description", "format version"  (from format_description/format_version)
+    data/       self.data     (dict -> group, list/ndarray -> dataset)
+    metadata/   self.metadata (dict -> group, scalar -> attr, None -> "")
+
+    Subclasses typically set default_filename, format_description, default_data(),
+    default_metadata(); extension can be switched to ".hdf5" if necessary
+    (default: ".h5")
+    """
+    extension = ".h5"           # override with ".hdf5" if preferred
+
+    def __init__(self, savepath="."):
+        if not _HAS_H5PY:
+            raise ImportError(
+                "HDF5Results requires h5py (pip install h5py, or filo[hdf5])"
+            )
+        super().__init__(savepath=savepath)
+
+    # ------------------------------ hooks ----------------------------------
+    def _save_data(self, data, filepath):
+        with h5py.File(filepath, "a") as f:       # "a": the metadata hook appends
+            self._write_node(f.require_group("data"), data)
+
+    def _load_data(self, filepath):
+        with h5py.File(filepath, "r") as f:
+            return self._read_node(f["data"]) if "data" in f else {}
+
+    def _save_metadata(self, metadata, filepath):
+        with h5py.File(filepath, "a") as f:
+            f.attrs["format description"] = "" if self.format_description is None else self.format_description
+            f.attrs["format version"] = "" if self.format_version is None else self.format_version
+            self._write_node(f.require_group("metadata"), metadata)
+
+    def _load_metadata(self, filepath):
+        with h5py.File(filepath, "r") as f:
+            fd = f.attrs.get("format description", "")
+            fv = f.attrs.get("format version", "")
+            metadata = self._read_node(f["metadata"]) if "metadata" in f else {}
+
+        if self.format_description is not None and fd not in ("", str(self.format_description)):
+            warnings.warn(
+                f"{type(self).__name__}: file format description {fd!r} != "
+                f"class format_description {self.format_description!r}"
+            )
+
+        if self.format_version is not None and fv not in ("", str(self.format_version)):
+            warnings.warn(
+                f"{type(self).__name__}: file format version {fv!r} != "
+                f"class format_version {self.format_version!r}"
+            )
+
+        return metadata
+
+    # --------------------- recursive node write/read ------------------------
+    @classmethod
+    def _write_node(cls, group, obj):
+        """Write obj (dict) into an h5py group: dict -> subgroup (recreated if
+        it exists, so re-saving overwrites), list/tuple/ndarray -> dataset
+        (np.stack for a list of equal-shaped arrays), scalar -> attribute
+        (None stored as "")."""
+        if not isinstance(obj, dict):
+            raise TypeError(f"_write_node expects a dict, got {type(obj)}")
+        for k, v in obj.items():
+            if k in group:
+                del group[k]
+            if isinstance(v, dict):
+                cls._write_node(group.create_group(k), v)
+            elif isinstance(v, (list, tuple, np.ndarray)):
+                if len(v) > 0 and isinstance(v[0], np.ndarray):
+                    arr = np.stack(v)
+                else:
+                    arr = np.asarray(v)
+                group.create_dataset(k, data=arr)
+            else:
+                group.attrs[k] = "" if v is None else v
+
+    @classmethod
+    def _read_node(cls, node):
+        """Inverse of _write_node: dataset -> array, group -> dict (attrs +
+        children)."""
+        if isinstance(node, h5py.Dataset):
+            return node[:]
+        out = {k: node.attrs[k] for k in node.attrs}
+        for k in node:
+            out[k] = cls._read_node(node[k])
+        return out

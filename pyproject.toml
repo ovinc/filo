@@ -29,6 +29,10 @@ dependencies = [
 ]
 dynamic = ["version"]
 
+[project.optional-dependencies]
+hdf5 = ["h5py"]      # for the HDF5Results backend (filo[hdf5])
+test = ["pytest", "h5py"]   # to run the test suite (tests/test_results.py)
+
 [project.urls]
 Homepage = "https://github.com/ovinc/filo"
 Documentation = "https://github.com/ovinc/filo/README.md"
@@ -39,3 +43,6 @@ Repository = "https://github.com/ovinc/filo.git"
 
 [tool.setuptools_scm]
 # can be empty if no extra settings are needed, presence enables setuptools-scm
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
