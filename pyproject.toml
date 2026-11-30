@@ -9,7 +9,7 @@ authors = [
 ]
 description = "Managing files and file series"
 readme = "README.md"
-requires-python = ">=3.6"
+requires-python = ">=3.8"
 keywords = [
     "files",
     "management",

@@ -1,11 +1,16 @@
 About
 =====
 
-**filo** is a Python 3 package for file management. Its main purpose is to provide a `FileSeries` class to manage series of files (e.g. series of images or series of spectra), that use a custom `File` class. In particular, file creation time is detected automatically and can be accessed as a *pandas* dataframe.
+**filo** is a Python 3 package for **file management and analysis of file series**. Its main purpose is to provide a `FileSeries` class to manage series of files (e.g. series of images or series of spectra from time-lapse experiments), possibly spread out across multiple folders, using a custom `File` class. In particular, file creation time is detected automatically and can be accessed as a *pandas* dataframe.
 
-The package also provides a `ResultsBase` base class to store data and metadata and save/load them into/from files.
+On top of that, the package provides:
 
-Some other useful functions for file management are also provided. See summary of functions and classes below, and associated docstrings for details.
+- **Results storage**: a `ResultsBase` base class to store analysis results and metadata and save/load them into/from files (with a ready-made single-file HDF5 backend, `HDF5Results`, and `SingleFileResultsBase` for other single-file formats;
+- **Data series and analysis framework**: `DataSeries` (raw data + metadata of a file series), `AnalysisBase` (base class to define analyses on data series), with supporting modules for reading raw files (`readers`), interactive viewing (`viewers`), analysis parameters (`parameters`), output formatting (`formatters`), and parallel processing (`multiprocess`);
+- **Utilities**: resampling of dataframes, csv/json file io, and misc file handling functions (list, move, rename files, ...).
+
+See summary of functions and classes below, and associated docstrings for details.
+The notebooks `ExampleDataSeries.ipynb`, `ExampleFileSeries.ipynb` and `ExampleResample.ipynb` also provide interactive examples.
 
 Install
 =======
@@ -18,9 +23,28 @@ pip install filo[hdf5]  # in case HDF5Results is used
 Contents
 ========
 
+- [`FileSeries` class](#fileseries-class): manage series of files (images, spectra, ...) potentially spread over multiple folders, with automatic creation-time tracking (`File` objects, `info` DataFrame)
+
+- [Results classes](#results-classes): store experimental, simulation, or analysis data (+ metadata) and save/load them
+  - `ResultsBase`: generic base class (custom file formats) for saving metadata and data to different files
+  - `SingleFileResultsBase` / `HDF5Results`: subclasses to save to a single file backends (e.g., HDF5)
+
+- [Data and data analysis](#data-and-data-analysis): `DataSeries`, `AnalysisBase`, ...
+
+- [Other modules](#other-modules): viewers, readers, parameters, formatters, multiprocess, json/csv I/O
+
+- [Resampling](#resampling): `create_bins_centered_on()`, `resample_dataframe()`
+
+- [Misc. functions](#misc-functions): list/move/rename files, csv line formatting, `make_iterable`
+
+- [Tests](#tests)
+
+- [Requirements](#requirements), [Author](#author), [License](#license)
+
+
 
 `FileSeries` class
---------------
+==================
 
 Class to manage series of files of the same type (e.g. image series or spectra series from time-lapse experiments), possibly spread out across multiple folders. The main purpose of the class is to be subclassed in other modules specialized for analysis of specific experiment types, but it can be used as is, i.e. to extract timing info of series of files.
 
@@ -97,7 +121,7 @@ Results classes
 `ResultsBase` is a base class for objects that **store analysis results** (the `data` attribute, any Python object) **together with metadata** (the `metadata` attribute, a dict) and know how to **save/load them to/from files**.
 
 The file handling is generic and driven by class attributes:
-- `extensions` and `filename_adds`: for each *kind* (`'data'`, `'metadata'`), which file extension(s) and filename additions to use — this allows e.g. one `.tsv` + one `.json` file (the defaults), or a single shared file (see `SingleFileResultsBase` below);
+- `extensions` and `filename_adds`: for each *kind* (`'data'`, `'metadata'`), which file extension(s) and filename additions to use -  this allows e.g. one `.tsv` + one `.json` file (the defaults), or a single shared file (see `SingleFileResultsBase` below);
 - `load_methods` / `save_methods`: which methods to call for each kind.
 
 To make a results class file-compatible, subclass it and redefine the four hooks (the `filepath` is computed for you from the attributes above):
@@ -212,10 +236,25 @@ Resampling
 ==========
 
 Functions:
-- `create_bins_centerd_on()`
+- `create_bins_centered_on()`
 - `resample_dataframe()`
 
 (see *ExampleResample.ipynb*)
+
+Other modules
+=============
+
+- *viewers.py*: `DataViewerBase`, `AnalysisViewerBase`, `FormattedAnalysisViewerBase`, `KeyPressSlider`: base classes and interactive matplotlib tools for inspection of data series and analysis results.
+
+- *readers.py*: `DataSeriesReaderBase`:  base class to read raw experiment files into a `DataSeries`.
+
+- *parameters.py*: `ParameterBase`, `TransformParameterBase`, `CorrectionParameterBase`:  base classes for parameters applied to file/image series and analysis.
+
+- *formatters.py*: `FormatterBase`, `PandasFormatterBase`:  base classes to format analysis output (e.g., text / pandas).
+
+- *multiprocess.py*: `Multiprocess`: convenience tool to run analysis on file series in parallel.
+
+- *fileio.py*: `load_json()`, `to_json()` -  json load/dump helpers (alongside `load_csv`, `data_to_line`, `line_to_data`).
 
 
 Misc. Functions
@@ -242,10 +281,19 @@ make_iterable(x):  # Transform non-iterables into a tuple, but keeps iterables u
 **Note**: `extension` is optional, to consider only files with a certain extension, e.g. `'.txt'`. If left blank, all files considered (excluding directories).
 
 
+Tests
+=====
+
+```bash
+pip install filo[test]
+python -m pytest
+```
+
+
 Requirements
 ============
 (installed automatically by pip if necessary)
-- python >= 3.6
+- python >= 3.8
 - pandas (for managing data in `FileSeries` class)
 - matplotlib (for interactive inspection of series data)
 - importlib-metadata
