@@ -169,6 +169,28 @@ class FileSeries:
         return cls(files=files, refpath=refpath)
 
     @classmethod
+    def from_list(cls, filelist, refpath='.'):
+        """Create file series from list (or iterable) of files
+
+        Parameters
+        ----------
+        filelist : iterable of str or pathlib.Path
+            list, tuple or other iterable of individual file names
+
+        refpath : {str, pathlib.Path}, optional
+            reference path from which folders are expressed from in the
+            info attribute and when saving to CSV.
+
+        Returns
+        -------
+        filo.FileSeries
+        """
+        files = []
+        for num, filepath in enumerate(filelist):
+            files.append(File(path=filepath, num=num))
+        return cls(files=files, refpath=refpath)
+
+    @classmethod
     def from_csv(cls, filepath, sep='\t', refpath='.'):
         """Create file series using information stored in csv file
 
