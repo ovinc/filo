@@ -513,9 +513,9 @@ class HDF5Results(SingleFileResultsBase):
     @classmethod
     def _write_node(cls, group, obj):
         """Write obj (dict) into an h5py group: dict -> subgroup (recreated if
-        it exists, so re-saving overwrites), list/tuple/ndarray -> dataset
-        (np.stack for a list of equal-shaped arrays), scalar -> attribute
-        (None stored as "")."""
+        it exists, so re-saving overwrites), list/tuple -> dataset (np.stack
+        for a list of equal-shaped arrays, np.asarray otherwise), ndarray ->
+        dataset as-is, scalar -> attribute (None stored as "")."""
         if not isinstance(obj, dict):
             raise TypeError(f"_write_node expects a dict, got {type(obj)}")
         for k, v in obj.items():
@@ -523,12 +523,14 @@ class HDF5Results(SingleFileResultsBase):
                 del group[k]
             if isinstance(v, dict):
                 cls._write_node(group.create_group(k), v)
-            elif isinstance(v, (list, tuple, np.ndarray)):
+            elif isinstance(v, (list, tuple)):
                 if len(v) > 0 and isinstance(v[0], np.ndarray):
-                    arr = np.stack(v)
+                    arr = np.stack(v)      # list of fields -> one matrix
                 else:
-                    arr = np.asarray(v)
+                    arr = np.asarray(v)    # list of scalars -> 1D dataset
                 group.create_dataset(k, data=arr)
+            elif isinstance(v, np.ndarray):
+                group.create_dataset(k, data=v)   # already an array: store as-is
             else:
                 group.attrs[k] = "" if v is None else v
 
