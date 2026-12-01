@@ -21,10 +21,10 @@ class FormatterBase(ABC):
     def _to_results_metadata(self):
         transform_metadata = self._get_transform_metadata()
         other_metadata = self._to_metadata()
-        return {**other_metadata, 'transforms': transform_metadata}
+        return {**other_metadata, "transforms": transform_metadata}
 
     def _get_transform_metadata(self):
-        """Metadata about image transforms (rotation, crop etc.) """
+        """Metadata about image transforms (rotation, crop etc.)"""
         info = {}
 
         for name, correction in self.analysis.data_series.corrections.items():
@@ -43,7 +43,7 @@ class FormatterBase(ABC):
         else:
             analysis_data = self._regenerate_analysis_data(num=num)
         additional_data = self._regenerate_additional_data(num=num)
-        return {'num': num, **analysis_data, **additional_data}
+        return {"num": num, **analysis_data, **additional_data}
 
     # ============================= To subclass ==============================
 
@@ -139,6 +139,7 @@ class PandasFormatterBase(FormatterBase):
 
     In this formatter, both data and metadata as passed as dicts.
     """
+
     @property
     def columns(self):
         return list(self._column_names())
@@ -159,10 +160,10 @@ class PandasFormatterBase(FormatterBase):
 
     def _prepare_data_storage(self):
         self.data = pd.DataFrame(columns=self.columns)
-        self.data.index.name = 'num'
+        self.data.index.name = "num"
 
     def _store_data(self, data):
-        num = data['num']
+        num = data["num"]
 
         # Doing two times the same analysis (e.g. when using inspect(live=True)
         # Should return the same result, so this case is simply ignored)
@@ -181,7 +182,7 @@ class PandasFormatterBase(FormatterBase):
         data = self.results_dataframe[self.columns]
         try:
             row = data.loc[num]
-        except KeyError:    # Analysis not made for the specific num
+        except KeyError:  # Analysis not made for the specific num
             return {}
         else:
             return self._results_row_to_data(row)

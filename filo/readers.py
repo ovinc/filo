@@ -50,8 +50,8 @@ class DataSeriesReaderBase(ABC):
             self._read = lru_cache(maxsize=read_cache_size)(self._read)
             self.read = lru_cache(maxsize=transform_cache_size)(self.read)
             self.cached_methods = {
-                'files': self._read,
-                'transforms': self.read,
+                "files": self._read,
+                "transforms": self.read,
             }
         else:
             self.cached_methods = {}

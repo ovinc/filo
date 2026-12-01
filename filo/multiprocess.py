@@ -1,6 +1,5 @@
 """Tools for multiprocessed analysis of data"""
 
-
 # Standard library imports
 from abc import ABC
 from concurrent.futures import ProcessPoolExecutor, as_completed
@@ -67,7 +66,6 @@ class Multiprocess(ABC):
         futures = []
 
         with ProcessPoolExecutor(max_workers=self.nprocess) as executor:
-
             for arg in args:
                 future = executor.submit(self.func, arg)
                 futures.append(future)

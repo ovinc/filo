@@ -1,4 +1,5 @@
 """Quick tests for filo misc and fileio helpers (no data folder needed)."""
+
 import json
 
 from filo import (
@@ -19,7 +20,7 @@ from filo import (
 def test_make_iterable():
     """Non-iterables become a 1-tuple; iterables (incl. strings) are unchanged."""
     assert make_iterable(5) == (5,)
-    assert make_iterable("ab") == "ab"          # strings stay strings
+    assert make_iterable("ab") == "ab"  # strings stay strings
     assert make_iterable([1, 2]) == [1, 2]
     assert make_iterable((1, 2)) == (1, 2)
 
@@ -32,20 +33,24 @@ def test_list_files_and_all(tmp_path):
     (tmp_path / "c.png").write_text("x")
     (tmp_path / "sub").mkdir()
     assert [f.name for f in list_files(tmp_path)] == ["a.txt", "b.txt", "c.png"]
-    assert [f.name for f in list_files(tmp_path, extension=".txt")] == ["a.txt", "b.txt"]
+    assert [f.name for f in list_files(tmp_path, extension=".txt")] == [
+        "a.txt",
+        "b.txt",
+    ]
     assert [p.name for p in list_all(tmp_path)] == ["a.txt", "b.txt", "c.png", "sub"]
 
 
 def test_move_files_filters_by_extension(tmp_path):
     """move_files moves only files with the given extension; move_all moves all."""
     src, dst = tmp_path / "src", tmp_path / "dst"
-    src.mkdir(); dst.mkdir()
+    src.mkdir()
+    dst.mkdir()
     (src / "a.txt").write_text("x")
     (src / "b.png").write_text("x")
     (src / "sub").mkdir()
     move_files(src=src, dst=dst, extension=".txt")
     assert (dst / "a.txt").exists() and not (src / "a.txt").exists()
-    assert (src / "b.png").exists() and (src / "sub").exists()   # untouched
+    assert (src / "b.png").exists() and (src / "sub").exists()  # untouched
     move_all(src=src, dst=dst)
     assert (dst / "b.png").exists() and (dst / "sub").exists()
     assert not any(src.iterdir())
@@ -54,7 +59,8 @@ def test_move_files_filters_by_extension(tmp_path):
 def test_batch_file_rename(tmp_path):
     """batch_file_rename renames files named `name` into `newname`, recursively."""
     (tmp_path / "old.txt").write_text("x")
-    sub = tmp_path / "sub"; sub.mkdir()
+    sub = tmp_path / "sub"
+    sub.mkdir()
     (sub / "old.txt").write_text("x")
     (sub / "keep.txt").write_text("x")
     batch_file_rename("old.txt", "new.txt", path=tmp_path)

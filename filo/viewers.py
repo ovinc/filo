@@ -34,18 +34,18 @@ class KeyPressSlider(Slider):
 
     def _connect_events(self):
         self.cid_keypressk = self.ax.figure.canvas.mpl_connect(
-            'key_press_event',
+            "key_press_event",
             self._on_key_press,
         )
 
     def _on_key_press(self, event):
-        if event.key == 'right':
+        if event.key == "right":
             self._increase_val()
-        if event.key == 'left':
+        if event.key == "left":
             self._decrease_val()
-        if event.key == 'up':
+        if event.key == "up":
             self._increase_val(nstep=10)
-        if event.key == 'down':
+        if event.key == "down":
             self._decrease_val(nstep=10)
 
 
@@ -206,12 +206,12 @@ class DataViewerBase(ABC):
 
         slider = KeyPressSlider(
             ax=ax_slider,
-            label='#',
+            label="#",
             valmin=num_min,
             valmax=num_max,
             valinit=num_min,
             valstep=num_step,
-            color='steelblue',
+            color="steelblue",
             alpha=0.5,
         )
 
@@ -249,7 +249,7 @@ class AnalysisViewerBase(DataViewerBase):
         """What to do before first plot"""
         if self.live:
             self.cid_close = self.fig.canvas.mpl_connect(
-                'close_event',
+                "close_event",
                 self._on_fig_close,
             )
             self.analysis._initialize()

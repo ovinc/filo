@@ -11,6 +11,7 @@ from .misc import make_iterable, list_files
 
 # ================================= Classes ==================================
 
+
 class File:
     """Individual file among the series of files. Used by FileSeries"""
 
@@ -28,7 +29,7 @@ class File:
 
         unix_time : float [optional]
             if None, will be caculated automatically from file modification time
-         """
+        """
         self.path = Path(path)
         self.num = num
 
@@ -60,9 +61,7 @@ class File:
 
     @datetime.setter
     def datetime(self, value):
-        raise AttributeError(
-            'File.datetime not settable ; use File.unix_time instead'
-        )
+        raise AttributeError("File.datetime not settable ; use File.unix_time instead")
 
     @property
     def folder(self):
@@ -76,7 +75,7 @@ class File:
 class FileSeries:
     """Class to manage series of files in one or several folders."""
 
-    def __init__(self, files, refpath='.'):
+    def __init__(self, files, refpath="."):
         """Init file series object.
 
         Parameters
@@ -141,7 +140,7 @@ class FileSeries:
     # ============= Class methods to generate FileSeries objects =============
 
     @classmethod
-    def auto(cls, folders='.', extension='', refpath='.'):
+    def auto(cls, folders=".", extension="", refpath="."):
         """Create file series by automatic detection of files in paths or folders
 
         Parameters
@@ -162,14 +161,14 @@ class FileSeries:
         filo.FileSeries
         """
         if type(folders) is str:
-            folders = folders,
+            folders = (folders,)
         else:
             folders = make_iterable(folders)
         files = cls._detect_files(folders=folders, extension=extension)
         return cls(files=files, refpath=refpath)
 
     @classmethod
-    def from_list(cls, filelist, refpath='.'):
+    def from_list(cls, filelist, refpath="."):
         """Create file series from list (or iterable) of files
 
         Parameters
@@ -191,7 +190,7 @@ class FileSeries:
         return cls(files=files, refpath=refpath)
 
     @classmethod
-    def from_csv(cls, filepath, sep='\t', refpath='.'):
+    def from_csv(cls, filepath, sep="\t", refpath="."):
         """Create file series using information stored in csv file
 
         The columns need to contian at least 'num', 'folder', 'filename' and
@@ -214,11 +213,11 @@ class FileSeries:
         filo.FileSeries
         """
         files = []
-        data = pd.read_csv(filepath, sep=sep).set_index('num')
+        data = pd.read_csv(filepath, sep=sep).set_index("num")
         for num in data.index:
-            filename = data.at[num, 'filename']
-            foldername = data.at[num, 'folder']
-            unix_time = data.at[num, 'time (unix)']
+            filename = data.at[num, "filename"]
+            foldername = data.at[num, "folder"]
+            unix_time = data.at[num, "time (unix)"]
             filepath = Path(refpath) / foldername / filename
             files.append(File(path=filepath, num=num, unix_time=unix_time))
         return cls(files=files, refpath=refpath)
@@ -235,25 +234,25 @@ class FileSeries:
         as columns.
         """
         data = {
-            'num': [file.num for file in self._files],
-            'folder': [os.path.relpath(f.folder, self.refpath) for f in self._files],
-            'filename': [file.name for file in self._files],
-            'time (unix)': [file.unix_time for file in self._files],
+            "num": [file.num for file in self._files],
+            "folder": [os.path.relpath(f.folder, self.refpath) for f in self._files],
+            "filename": [file.name for file in self._files],
+            "time (unix)": [file.unix_time for file in self._files],
         }
-        return pd.DataFrame(data).set_index('num')
+        return pd.DataFrame(data).set_index("num")
 
-    def to_csv(self, filepath, sep='\t'):
+    def to_csv(self, filepath, sep="\t"):
         """Save info DataFrame (see self.info property) into csv file."""
         self.info.to_csv(filepath, sep=sep)
 
-    def update_times(self, filepath, sep='\t'):
+    def update_times(self, filepath, sep="\t"):
         """Update file times using info contained in csv file.
 
         Only nums present in the csv data will be updated
         """
-        time_data = pd.read_csv(filepath, sep=sep).set_index('num')
+        time_data = pd.read_csv(filepath, sep=sep).set_index("num")
         for num in time_data.index:
-            self._files[num].unix_time = time_data.at[num, 'time (unix)']
+            self._files[num].unix_time = time_data.at[num, "time (unix)"]
 
     @property
     def duration(self):
@@ -263,6 +262,6 @@ class FileSeries:
         ------
         datetime.Timedelta object.
         """
-        t = self.info['time (unix)']
+        t = self.info["time (unix)"]
         dt_s = t.iloc[-1] - t.iloc[0]
         return datetime.timedelta(seconds=float(dt_s))

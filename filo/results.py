@@ -8,6 +8,7 @@ import numpy as np
 
 try:
     import h5py
+
     _HAS_H5PY = True
 except ImportError:
     h5py = None
@@ -28,46 +29,47 @@ class ResultsBase(ABC):
     use the custom names instead
     (see below)
     """
+
     # Optional but useful to identify format when loading old files
-    format_description = None      # e.g. "Img analysis results"
-    format_version = None          # e.g. "1.0"
+    format_description = None  # e.g. "Img analysis results"
+    format_version = None  # e.g. "1.0"
 
     # define in subclass (e.g. 'Img_GreyLevel')
     # Note that the program will add extensions depending on context
     # (data or metadata).
-    default_filename = 'Results'
+    default_filename = "Results"
 
     # Define type of data (e.g. data / metadata and corresponding extensions)
     # Possible to change in subclasses.
     # Possible to put
     extensions = {
-        'data': ('.tsv',),
-        'metadata': ('.json',),
+        "data": (".tsv",),
+        "metadata": (".json",),
     }
 
     # What to add to the default filename or specified filename
     # needs to be same length as extensions above.
     # useful if two extensions are the same, to distinguish filenames
     filename_adds = {
-        'data': ('',),
-        'metadata': ('',),
+        "data": ("",),
+        "metadata": ("",),
     }
 
     # Corresponding loading and saving methods, possibility to put several
     # in order to save data to various files or different formats.
     # Must be same length as extensions above.
     load_methods = {
-        'data': ('_load_data',),
-        'metadata': ('_load_metadata',),
+        "data": ("_load_data",),
+        "metadata": ("_load_metadata",),
     }
 
     # idem for save methods
     save_methods = {
-        'data': ('_save_data',),
-        'metadata': ('_save_metadata',),
+        "data": ("_save_data",),
+        "metadata": ("_save_metadata",),
     }
 
-    def __init__(self, savepath='.'):
+    def __init__(self, savepath="."):
         """Init Results object
 
         Parameters
@@ -245,7 +247,7 @@ class ResultsBase(ABC):
             Data in the form specified by user in _load_data()
             Typically a pandas dataframe.
         """
-        loaded_data = self._load('data', filename=filename)
+        loaded_data = self._load("data", filename=filename)
         return self.loaded_data_to_data(loaded_data)
 
     def load_metadata(self, filename=None):
@@ -265,7 +267,7 @@ class ResultsBase(ABC):
         dict
             Metadata in the form of a dictionary
         """
-        loaded_metadata = self._load('metadata', filename=filename)
+        loaded_metadata = self._load("metadata", filename=filename)
         return self.loaded_metadata_to_metadata(loaded_metadata)
 
     # -------------------------------- Saving --------------------------------
@@ -291,7 +293,7 @@ class ResultsBase(ABC):
         -------
         None
         """
-        return self._save('data', data=data, filename=filename)
+        return self._save("data", data=data, filename=filename)
 
     def save_metadata(self, metadata, filename=None):
         """Save analysis metadata (dict) to file.
@@ -312,7 +314,7 @@ class ResultsBase(ABC):
         -------
         None
         """
-        return self._save('metadata', data=metadata, filename=filename)
+        return self._save("metadata", data=metadata, filename=filename)
 
     # ======== Default loading/saving behavior that can be subclassed ========
 
@@ -322,7 +324,7 @@ class ResultsBase(ABC):
         Possibility to subclass, by default assumes just one
         data returned that goes directly into self.data
         """
-        data, = loaded_data
+        (data,) = loaded_data
         return data
 
     def loaded_metadata_to_metadata(self, loaded_metadata):
@@ -331,7 +333,7 @@ class ResultsBase(ABC):
         Possibility to subclass, by default assumes just one
         metadata returned that goes directly into self.metadata
         """
-        metadata, = loaded_metadata
+        (metadata,) = loaded_metadata
         return metadata
 
     # ------------------------------------------------------------------------
@@ -424,6 +426,7 @@ class SingleFileResultsBase(ResultsBase):
     attribute.  `filename_adds` and `extensions` are derived automatically in
     __init_subclass__, so every kind maps to the same path.
     """
+
     @property
     @abstractmethod
     def extension(self):
@@ -450,7 +453,8 @@ class HDF5Results(SingleFileResultsBase):
     default_metadata(); extension can be switched to ".hdf5" if necessary
     (default: ".h5")
     """
-    extension = ".h5"           # override with ".hdf5" if preferred
+
+    extension = ".h5"  # override with ".hdf5" if preferred
 
     def __init__(self, savepath="."):
         if not _HAS_H5PY:
@@ -461,7 +465,7 @@ class HDF5Results(SingleFileResultsBase):
 
     # ------------------------------ hooks ----------------------------------
     def _save_data(self, data, filepath):
-        with h5py.File(filepath, "a") as f:       # "a": the metadata hook appends
+        with h5py.File(filepath, "a") as f:  # "a": the metadata hook appends
             self._write_node(f.require_group("data"), data)
 
     def _load_data(self, filepath):
@@ -470,8 +474,12 @@ class HDF5Results(SingleFileResultsBase):
 
     def _save_metadata(self, metadata, filepath):
         with h5py.File(filepath, "a") as f:
-            f.attrs["format description"] = "" if self.format_description is None else self.format_description
-            f.attrs["format version"] = "" if self.format_version is None else self.format_version
+            f.attrs["format description"] = (
+                "" if self.format_description is None else self.format_description
+            )
+            f.attrs["format version"] = (
+                "" if self.format_version is None else self.format_version
+            )
             self._write_node(f.require_group("metadata"), metadata)
 
     def _load_metadata(self, filepath):
@@ -480,7 +488,14 @@ class HDF5Results(SingleFileResultsBase):
             fv = f.attrs.get("format version", "")
             metadata = self._read_node(f["metadata"]) if "metadata" in f else {}
 
-        if self.format_description is not None and fd not in ("", str(self.format_description)):
+        # stringify file-side attrs (they read back as np.int64 / np.str_,
+        # which would otherwise never match the class attributes)
+        fd, fv = str(fd), str(fv)
+
+        if self.format_description is not None and fd not in (
+            "",
+            str(self.format_description),
+        ):
             warnings.warn(
                 f"{type(self).__name__}: file format description {fd!r} != "
                 f"class format_description {self.format_description!r}"

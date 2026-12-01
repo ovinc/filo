@@ -1,13 +1,12 @@
 """File Management."""
 
-
 from pathlib import Path
 
 
 # ========================== Basic File Management ===========================
 
 
-def list_files(path='.', extension=''):
+def list_files(path=".", extension=""):
     """Return list of files with specific extension in path.
 
     - by default, return all files with any extension.
@@ -15,20 +14,20 @@ def list_files(path='.', extension=''):
     - results are sorted by name
     """
     folder = Path(path)
-    pattern = '*' + extension
+    pattern = "*" + extension
     paths = folder.glob(pattern)
     filepaths = [p for p in paths if p.is_file()]
     return sorted(filepaths)
 
 
-def list_all(path='.'):
+def list_all(path="."):
     """List all contents of a folder, sorted by name."""
     folder = Path(path)
-    contents = folder.glob('*')
+    contents = folder.glob("*")
     return sorted(contents)
 
 
-def move_files(src='.', dst='.', extension=''):
+def move_files(src=".", dst=".", extension=""):
     """Move all files with a certain extension from folder 1 to folder 2.
 
     - directories are excluded
@@ -42,20 +41,20 @@ def move_files(src='.', dst='.', extension=''):
         filepath.rename(newfilepath)
 
 
-def move_all(src='.', dst='.'):
+def move_all(src=".", dst="."):
     """Move all contents of folder 1 into folder 2.
 
     directory dst is created if not already existing
     """
     p1, p2 = Path(src), Path(dst)
     p2.mkdir(exist_ok=True)
-    contents = p1.glob('*')  # I do not use list_all to keep a generator
+    contents = p1.glob("*")  # I do not use list_all to keep a generator
     for content in contents:
         new_content = p2 / content.name
         content.rename(new_content)
 
 
-def batch_file_rename(name, newname, path='.'):
+def batch_file_rename(name, newname, path="."):
     """Change name to newname for all files in path and subdirectories.
 
     Parameters
@@ -76,7 +75,7 @@ def batch_file_rename(name, newname, path='.'):
     - modification, creation dates etc. not changed in the process.
     """
     folder = Path(path)
-    filepaths = folder.glob(f'**/{name}')
+    filepaths = folder.glob(f"**/{name}")
 
     for filepath in filepaths:
         newfilepath = filepath.with_name(newname)
@@ -91,6 +90,6 @@ def make_iterable(x):
     try:
         iter(x)
     except TypeError:
-        return x,
+        return (x,)
     else:
         return x

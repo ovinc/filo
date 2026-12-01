@@ -3,6 +3,7 @@ using the filo classes (useful as a fixture / to test loading foreign files).
 
 Usage: python make_dummy_h5.py [outfile]   (default: dummy_results.h5)
 """
+
 import sys
 
 import h5py
@@ -31,7 +32,7 @@ def make_dummy_h5(filepath="dummy_results.h5"):
         # metadata block
         meta = f.create_group("metadata")
         meta.create_group("simulation").attrs["a_in"] = 0.97
-        meta["simulation"].attrs["r0"] = ""          # "" encodes None
+        meta["simulation"].attrs["r0"] = ""  # "" encodes None
         meta.create_group("analysis").create_group("lw_tail").attrs["slope"] = 0.38
     print(f"dummy file written to {filepath}")
     return filepath

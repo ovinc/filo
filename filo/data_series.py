@@ -1,6 +1,5 @@
 """Manage FileSeries of experimental data in potentially several folders."""
 
-
 from pathlib import Path
 from collections import OrderedDict
 
@@ -18,7 +17,7 @@ class DataSeries:
 
     def __init__(
         self,
-        savepath='.',
+        savepath=".",
         corrections=(),
         transforms=(),
         reader=None,
@@ -164,13 +163,13 @@ class DataSeries:
         if not self.reader.cache:
             return
 
-        if which in ('files', 'transforms'):
+        if which in ("files", "transforms"):
             self.reader.cached_methods[which].cache_clear()
         elif which is None:
             for method in self.reader.cached_methods.values():
                 method.cache_clear()
         else:
-            raise ValueError(f'{which} not a valid cache name.')
+            raise ValueError(f"{which} not a valid cache name.")
 
     # ============================= Main methods =============================
 

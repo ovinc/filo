@@ -18,7 +18,7 @@ class ParameterBase(ABC):
         self.data = {}
 
     def __repr__(self):
-        return f'{self.name.capitalize()} {self.data}'
+        return f"{self.name.capitalize()} {self.data}"
 
     def reset(self):
         """Reset parameter data (e.g. rotation angle zero, ROI = total image, etc.)"""
@@ -46,6 +46,7 @@ class TransformParameterBase(ParameterBase):
 
     These parameters DO impact analysis and are stored in metadata.
     """
+
     @property
     def order(self):
         # Order in which transform is applied if several transforms defined
@@ -60,7 +61,7 @@ class TransformParameterBase(ParameterBase):
     def _update_others(self):
         """What to do to all other parameters and caches when the current
         parameter is updated"""
-        self.data_series.clear_cache('transforms')
+        self.data_series.clear_cache("transforms")
         for transform_name in self.data_series.active_transforms:
             transform = getattr(self.data_series, transform_name)
             if not transform.is_empty and self.order < transform.order:

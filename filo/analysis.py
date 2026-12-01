@@ -85,7 +85,6 @@ class AnalysisBase(ABC):
         nums = self.data_series.nums[start:end:skip]  # Required nums
 
         if parallel:  # ================================= Multiprocessing mode
-
             if not self.independent_results:
                 raise ValueError(
                     "Parallel computing not available for "
@@ -100,7 +99,6 @@ class AnalysisBase(ABC):
             multiprocess.run(args=nums)
 
         else:  # ============================================= Sequential mode
-
             for num in tqdm(nums):
                 data = self.analyze(num=num)
                 self._store_data(data)

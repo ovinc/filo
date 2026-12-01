@@ -1,4 +1,5 @@
 """Tests for filo.results: ResultsBase, SingleFileResultsBase, HDF5Results."""
+
 import shutil
 from pathlib import Path
 
@@ -9,9 +10,9 @@ import pytest
 from filo.results import HDF5Results, SingleFileResultsBase
 
 # Paths to the test data (relative to this file: tests/ -> repo root -> data/hdf5)
-DATA_PATH = Path(__file__).parent.parent / "data" / "hdf5"      # ../data/hdf5
-DUMMY_FILENAME = "dummy_results"                                # tracked dummy file
-UNTRACKED_PATH = DATA_PATH / "untracked"                        # gitignored writes
+DATA_PATH = Path(__file__).parent.parent / "data" / "hdf5"  # ../data/hdf5
+DUMMY_FILENAME = "dummy_results"  # tracked dummy file
+UNTRACKED_PATH = DATA_PATH / "untracked"  # gitignored writes
 
 
 @pytest.fixture(autouse=True)
@@ -66,7 +67,7 @@ def test_single_file_and_roundtrip():
     assert res2.data["simulation"]["times"].tolist() == [0.0, 0.5, 1.0]
     assert res2.data["simulation"]["snaps"]["pressure field"].shape == (2, 4)
     assert res2.data["analysis"]["lw_tail fit"].shape == (5,)
-    assert res2.metadata["simulation"]["r0"] == ""                   # None -> ""
+    assert res2.metadata["simulation"]["r0"] == ""  # None -> ""
     assert float(res2.metadata["analysis"]["lw_tail"]["slope"]) == 0.38
 
 
@@ -74,6 +75,7 @@ def test_none_format_attrs_do_not_crash():
     """format_description/format_version = None must not crash the HDF5
     writer (h5py rejects None attrs): they are stored as "" and loading
     does not warn because None means 'don't care'."""
+
     class NoFormat(HDF5Results):
         default_filename = "nf"
         format_description = None
@@ -86,11 +88,11 @@ def test_none_format_attrs_do_not_crash():
             return {}
 
     res = NoFormat(savepath=UNTRACKED_PATH)
-    res.save()                       # must not raise despite None attrs
+    res.save()  # must not raise despite None attrs
     with h5py.File(UNTRACKED_PATH / "nf.h5") as f:
         assert f.attrs["format description"] == ""
         assert f.attrs["format version"] == ""
-    res2 = NoFormat.from_file("nf", savepath=UNTRACKED_PATH)   # no warning expected
+    res2 = NoFormat.from_file("nf", savepath=UNTRACKED_PATH)  # no warning expected
     assert res2.data["x"].tolist() == [1.0]
 
 
@@ -111,7 +113,7 @@ def test_resave_overwrites():
     res = _filled(DummyHDF5(savepath=UNTRACKED_PATH))
     res.save("run")
     res.data["simulation"]["times"] = [0.0, 1.0]
-    res.save("run")                                       # must not raise
+    res.save("run")  # must not raise
     res2 = DummyHDF5.from_file("run", savepath=UNTRACKED_PATH)
     assert res2.data["simulation"]["times"].tolist() == [0.0, 1.0]
 
@@ -136,6 +138,7 @@ def test_extension_switch():
     """A subclass can switch the single file's extension via the `extension`
     class attribute; `extensions` is derived automatically by
     __init_subclass__, so save/load use the new extension."""
+
     class Hdf5(DummyHDF5):
         extension = ".hdf5"
 

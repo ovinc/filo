@@ -51,7 +51,7 @@ def create_bins_centered_on(values, max_interval=None):
 def resample_dataframe(
     dataframe,
     new_index,
-    agg='mean',
+    agg="mean",
     max_interval=None,
 ):
     """Resample dataframe according to new index
@@ -106,15 +106,15 @@ def resample_dataframe(
         If dataframe has a column named '_num', it will be removed by
         the present function.
     """
-    dataframe['_num'] = -1  # all rows affected -1 will be ignored
+    dataframe["_num"] = -1  # all rows affected -1 will be ignored
 
     bins = create_bins_centered_on(values=new_index, max_interval=max_interval)
 
     for i, (vmin, vmax) in enumerate(bins):
         condition = (dataframe.index >= vmin) & (dataframe.index < vmax)
-        dataframe.loc[condition, '_num'] = i
+        dataframe.loc[condition, "_num"] = i
 
-    dataframe_gpby = dataframe.groupby('_num')
+    dataframe_gpby = dataframe.groupby("_num")
     dataframe_agg = dataframe_gpby.agg(agg).drop(-1)
 
     # This is necessary because if there are indices of the new_index where
@@ -130,6 +130,6 @@ def resample_dataframe(
     dataframe_final.index = new_index
 
     # This is to return the initial dataframe to its initial state
-    dataframe.drop('_num', axis=1, inplace=True)
+    dataframe.drop("_num", axis=1, inplace=True)
 
     return dataframe_final
