@@ -82,8 +82,8 @@ class ResultsBase(ABC):
 
     def __repr__(self):
         return (
-            f"{type(self).__name__}(savepath={str(self.savepath)!r} "
-            f"(format: '{self.format_description}', version '{self.format_version}'"
+            f"{type(self).__name__}(savepath={str(self.savepath)!r}, "
+            f"format='{self.format_description}', version='{self.format_version}')"
         )
 
     @classmethod
