@@ -103,6 +103,14 @@ class FileSeries:
         """To make file series indexable and sliceable."""
         return self._files[key]
 
+    def __len__(self):
+        """Number of files in the series."""
+        return len(self._files)
+
+    def __iter__(self):
+        """Iterate over filo.File objects in the series."""
+        return iter(self._files)
+
     # --------------------------- Misc. init tools ---------------------------
 
     def _list_folders(self):

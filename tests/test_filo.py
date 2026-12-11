@@ -48,6 +48,43 @@ def test_series_duration():
     assert round(FILES.duration.total_seconds()) == 38
 
 
+def test_series_len_and_iter():
+    """FileSeries supports len() and direct iteration (__len__ / __iter__)."""
+    assert len(FILES) == 20
+    files = list(FILES)
+    assert len(files) == 20
+    assert [f.num for f in files] == list(range(20))
+
+
+def test_series_slicing():
+    """Indexing and slicing return File objects with correct num."""
+    assert FILES[0].num == 0
+    assert [f.num for f in FILES[3:6]] == [3, 4, 5]
+
+
+def test_auto_extension_filter():
+    """auto() only picks files matching extension."""
+    txt = FileSeries.auto(folders=DATA_PATH, extension=".txt", refpath=DATA_PATH)
+    assert len(txt) == len(list(DATA_PATH.glob("*.txt"))) > 0
+    assert all(f.path.suffix == ".txt" for f in txt)
+
+
+def test_from_list():
+    """from_list builds a series from explicit file paths."""
+    series = FileSeries.from_list([FILES[i].path for i in range(3)], refpath=DATA_PATH)
+    assert len(series) == 3
+    assert series[2].num == 2
+
+
+def test_to_csv_roundtrip(tmp_path):
+    """to_csv + from_csv roundtrip preserves file count and paths."""
+    out = tmp_path / "info.tsv"
+    FILES.to_csv(out, sep="\t")
+    loaded = FileSeries.from_csv(out, sep="\t", refpath=DATA_PATH)
+    assert len(loaded) == len(FILES)
+    assert loaded[0].path.name == FILES[0].path.name
+
+
 # -------------------------------- Resampling --------------------------------
 
 

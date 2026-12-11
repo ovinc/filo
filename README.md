@@ -50,36 +50,43 @@ Class to manage series of files of the same type (e.g. image series or spectra s
 
 The main idea is that files are attributed a unique identifier (`num`) that starts at 0 in the first folder. Each file is described by an object of the `File` class that stores file path, identifier, and a time attribute.
 
-**Note**: the time attribute is automatically extracted as the creation time of the file (*st_mtime*), but can be overwritten with external information, or can be defined differently by subclassing the `_measure_times()` method.
+**Note**: the time attribute is automatically extracted as the creation/modification time of the file (*st_mtime*), but can be overwritten with external information, or can be defined differently by subclassing the `get_unix_time()` method.
 
-The list of file objects is accessed through the list `FileSeries.files` containing all `filo.File` objects (`FileSeries.files[i]` is the file object with identifier `num=i`). The correspondence between identifier, actual files, and file times is summarized in the `FileSeries.info` attribute, which is a pandas DataFrame tied to `FileSeries.files`, and which can be saved into a csv file. Loading options also exist to update file data using data stored in external files.
+The file objects are accessed by indexing the series directly: `series[i]` is the `filo.File` object with identifier `num=i`. The correspondence between identifier, actual files, and file times is summarized in the `FileSeries.info` attribute, which is a pandas DataFrame tied to the file list, and which can be saved into a csv file. Loading options also exist to update file data using data stored in external files.
 
 
-### `FileSeries` Methods
-- `save_info()`: save info of files into csv file,
-- `load_info()`: load info of files from csv file (overwrites `self.files`),
-- `load_time()`: keep current file info but only update time from info in csv file.
+### `FileSeries` Methods / constructors
+- `FileSeries.auto(folders, extension, refpath)`: classmethod; create a series by automatic detection of files in one or several folders,
+- `FileSeries.from_list(filelist, refpath)`: classmethod; create a series from a list of `File` objects,
+- `FileSeries.from_csv(filepath, sep, refpath)`: classmethod; create a series from a csv file,
+- `to_csv(filepath, sep)`: save info of files into csv file,
+- `update_times(filepath, sep)`: keep current file info but only update time from info in csv file.
 
 ### `FileSeries` Attributes and properties
 
 #### Regular attributes
 - `folders`: list of folders (`pathlib.Path` objects) across which the file series is spread,
-- `files`: list of files (`filo.File` objects, see below); `self.files[num]` is the file of identifier `num`,
-- `savepath`: directory in which data extracted/analyzed from files is saved, if applicable,
-- `extension`: extension of the files (str).
+- `refpath`: reference path from which folders are expressed (e.g. in the `info` DataFrame),
+- files are accessed by indexing the series directly: `series[num]` is the `File` object with identifier `num`;
+  `len(series)` is the number of files, and `for file in series` iterates over all `File` objects.
 
 #### Read-only properties
 (derived from regular attributes and methods)
-- `info`: pandas DataFrame containing info (number, folder, filename, time) time of files; re-calculated every time `self.info` is called and thus reflects changes in `self.files`.
+- `info`: pandas DataFrame containing info (number, folder, filename, time) of files; re-calculated every time `self.info` is called and thus reflects changes in the file list.
 - `duration`: datetime.Timedelta object, time difference between last file and first file in the series
+
+The series is also directly sized and iterable: `len(series)` returns the
+number of files (`__len__`), and `for file in series:` iterates over the `File`
+objects (`__iter__`).
 
 
 ### `File` objects
 
-File objects listed in `FileSeries.files` have the following attributes:
+`File` objects in the series have the following attributes:
 - `path`: Pathlib object of the file,
 - `num`: identifier of file within (int). In the series context, `num` starts at 0 in the first folder,
-- `time`: stores unix time (float, in seconds) when `FileSeries.set_times()` is called,
+- `time`: unix time (float, in seconds), automatically extracted from the file modification time
+  (can be changed later if needed).
 
 with the following additional read-only properties derived from the ones above for convenience
 - `folder` Pathlib object of the parent directory containing the file,
@@ -94,23 +101,28 @@ with the following additional read-only properties derived from the ones above f
 from filo import FileSeries
 
 # create series object of .png files located in 2 folders img1 and img2 ------
-series = FileSeries(paths=['img1', 'img2'], savepath='analysis', extension='.png')
+series = FileSeries.auto(folders=['img1', 'img2'], extension='.png', refpath='analysis')
 
 # Access individual files in the file series ---------------------------------
-series.files[0]        # first file in the first folder
-series.files[3].path   # actual pathlib object
-series.files[55].num   # should always be equal to 55
-series.files[10].time  # unix time of file creation
+series[0]        # first file in the first folder
+series[3].path   # actual pathlib object
+series[55].num   # should always be equal to 55
+series[10].time  # unix time of file creation
+len(series)      # number of files in the series
 
 # Manage the infos DataFrame -------------------------------------------------
-series.info         # see all file info in form of a pandas DataFrame
-series.save_info()  # save info into 'FileFileSeries_Info.txt' (filename can be specified)
+series.info            # see all file info in form of a pandas DataFrame
+series.to_csv('FileSeries_Info.tsv')  # save info into a csv/tsv file (filename can be specified)
 
-# Update FileSeries.files objects and FileSeries.info --------------------------------
-series.load_info('Other_File_Info.txt')  # update all file data using data from external file
-series.load_time('Other_File_Info.txt')   # update time information but keep other info
-series.save_info('FileFileSeries_Info_New.txt')  # save updated info into new txt file
+# Update series objects and series.info --------------------------------------
+series = FileSeries.from_csv('Other_File_Info.tsv', refpath='analysis')  # rebuild series from external file
+series.update_times('Other_File_Info.tsv')   # update time information but keep other info
+series.to_csv('FileSeries_Info_New.tsv')  # save updated info into new file
 ```
+
+**Note**: `extension` is optional, to consider only files with a certain extension, e.g. `'.txt'`. If left blank, all files considered (excluding directories).
+
+
 
 Results classes
 ===============
@@ -182,6 +194,7 @@ Then it provides the following methods and attributes:
 - `load_metadata()`: load and return dictionary of metadata loaded from file
 - `save_data()`: save only data
 - `save_metadata()`: save only metadata
+- `reset()`: reset `data` and `metadata` to their defaults (`default_data()` / `default_metadata()`)
 
 ### Attributes
 - `data`, analysis data
@@ -217,17 +230,20 @@ res.save("run")                            # writes run.h5 (single file)
 res2 = MyResults.from_file("run", savepath=".")
 ```
 
-File layout of the .h5 file: root attributes "format description" / "format version", a data/ group (dict -> group, list of equal-shaped arrays -> one matrix dataset) and a metadata/ group (dict -> group, scalar -> attribute, None stored as ""). Re-saving the same filename overwrites the written entries in place (other entries are kept).
+File layout of the .h5 file: root attributes "format description" / "format version", a data/ group (dict -> group, list/ndarray -> dataset) and a metadata/ group (dict -> group, scalar -> attribute, None stored as ""). Files are opened in append mode, so re-saving the same filename overwrites the written entries in place while other entries are kept.
 
 
 
 Data and data analysis
 ======================
 
-See *analysis.py* and *data_series* modules, with classes
-- `DataSeries()`
-- `AnalysisBase()`
-etc.
+`DataSeries` (in *data_series.py*) manages a series of raw data plus metadata, with corrections/transforms applied on read:
+
+- constructor: `DataSeries(savepath='.', corrections=(), transforms=(), reader=None, viewer=None)`
+- `read(num=0, correction=True, transform=True)`, `show()`, `inspect()`, `animate(start, end, skip, ...)`
+- properties `nums`, `ntot`, `active_transforms`, `active_corrections`; methods `save_transforms()` / `load_transforms()`, `reset_transforms()` / `reset_corrections()`, `cache_info()` / `clear_cache()`
+
+`AnalysisBase` (in *analysis.py*) runs an analysis over a `DataSeries`: `run(start=0, end=None, skip=1, parallel=False, nprocess=None)`, plus `show()` / `inspect()` of the results; subclasses define `analyze(num, details=False)`. `FormattedAnalysisBase` additionally formats and stores results via a `Results` object.
 
 (see e.g. *ExampleDataSeries.ipynb*)
 
@@ -278,7 +294,6 @@ line_to_data(line, sep='\t', dtype=float) # "Inverse of data_to_line(). Returns 
 batch_file_rename(name, newname, path='.')  # rename recursively files named name into newname
 make_iterable(x):  # Transform non-iterables into a tuple, but keeps iterables unchanged
 ```
-**Note**: `extension` is optional, to consider only files with a certain extension, e.g. `'.txt'`. If left blank, all files considered (excluding directories).
 
 
 Tests
@@ -292,11 +307,12 @@ python -m pytest
 
 Requirements
 ============
-(installed automatically by pip if necessary)
+
 - python >= 3.8
+
+Dependencies:
 - pandas (for managing data in `FileSeries` class)
 - matplotlib (for interactive inspection of series data)
-- importlib-metadata
 
 Optional:
 - h5py (for the `HDF5Results` backend; `pip install filo[hdf5]`)

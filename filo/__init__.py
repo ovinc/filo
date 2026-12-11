@@ -21,8 +21,7 @@ from .analysis import AnalysisBase, FormattedAnalysisBase
 from .results import ResultsBase, SingleFileResultsBase, HDF5Results
 from .formatters import FormatterBase, PandasFormatterBase
 
-# from importlib.metadata import version  # only for python 3.8+
-from importlib_metadata import version
+from importlib.metadata import version
 
 __version__ = version("filo")
 
